@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MLB Live Play-by-Play | Demo Programación Orientada a Eventos</title>
+    <style>
+      :root {
+        --bg: #0b1120;
+        --panel: #111827;
+        --panel-alt: #1e293b;
+        --border: #334155;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --green: #22c55e;
+        --yellow: #facc15;
+        --orange: #fb923c;
+        --red: #ef4444;
+        --purple: #a855f7;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: radial-gradient(circle at top, #172554 0%, var(--bg) 48%);
+        color: var(--text);
+        min-height: 100vh;
+      }
+
+      .container {
+        max-width: 1260px;
+        margin: 0 auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: rgba(17, 24, 39, 0.9);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px 20px;
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: 1.35rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      header p {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+
+      .status-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+      }
+
+      .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--red);
+      }
+
+      .dot.online {
+        background: var(--green);
+        box-shadow: 0 0 8px var(--green);
+      }
+
+      .grid-main {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 18px;
+      }
+
+      @media (max-width: 960px) {
+        .grid-main {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: rgba(17, 24, 39, 0.92);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .card-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 1rem;
+        color: #e2e8f0;
+        border-bottom: 1px solid rgba(51, 65, 85, 0.7);
+        padding-bottom: 10px;
+      }
+
+      .card-title small {
+        color: var(--muted);
+        font-weight: 400;
+        font-size: 0.78rem;
+      }
+
+      /* Marcador MLB */
+      .scoreboard {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 18px;
+        align-items: center;
+      }
+
+      @media (max-width: 600px) {
+        .scoreboard {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .teams-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.98rem;
+      }
+
+      .teams-table th {
+        text-align: left;
+        color: var(--muted);
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .teams-table td {
+        padding: 10px 6px;
+        border-bottom: 1px solid rgba(51, 65, 85, 0.45);
+      }
+
+      .teams-table td.num,
+      .teams-table th.num {
+        text-align: center;
+        width: 56px;
+      }
+
+      .team-row.batting {
+        background: rgba(56, 189, 248, 0.08);
+      }
+
+      .team-code {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-weight: 700;
+        font-size: 0.8rem;
+        margin-right: 8px;
+      }
+
+      .team-code.away {
+        background: #002d72;
+        border: 1px solid #ff5910;
+      }
+
+      .team-code.home {
+        background: #ce1141;
+        border: 1px solid #13274f;
+      }
+
+      .runs-val {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--yellow);
+      }
+
+      .bat-badge {
+        font-size: 0.75rem;
+        color: var(--accent);
+        margin-left: 6px;
+      }
+
+      /* Diamante de bases */
+      .diamond-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        min-width: 150px;
+      }
+
+      .inning-tag {
+        font-weight: 700;
+        font-size: 0.9rem;
+        color: var(--accent);
+        background: rgba(56, 189, 248, 0.12);
+        padding: 4px 12px;
+        border-radius: 999px;
+      }
+
+      .diamond {
+        position: relative;
+        width: 108px;
+        height: 108px;
+        margin: 6px 0;
+      }
+
+      .base {
+        position: absolute;
+        width: 28px;
+        height: 28px;
+        border: 2px solid #64748b;
+        background: #0f172a;
+        transform: rotate(45deg);
+        transition: all 0.2s ease;
+      }
+
+      .base.occupied {
+        background: var(--yellow);
+        border-color: #fef08a;
+        box-shadow: 0 0 12px rgba(250, 204, 21, 0.75);
+      }
+
+      .base-second {
+        top: 6px;
+        left: 40px;
+      }
+
+      .base-third {
+        top: 40px;
+        left: 6px;
+      }
+
+      .base-first {
+        top: 40px;
+        right: 6px;
+      }
+
+      .base-home {
+        bottom: 8px;
+        left: 43px;
+        width: 22px;
+        height: 22px;
+        border-color: #475569;
+        background: #1e293b;
+      }
+
+      .count-row {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        background: var(--panel-alt);
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 0.88rem;
+      }
+
+      .lights-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .light {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #334155;
+        display: inline-block;
+      }
+
+      .light.ball.on {
+        background: var(--green);
+        box-shadow: 0 0 6px var(--green);
+      }
+
+      .light.strike.on {
+        background: var(--yellow);
+        box-shadow: 0 0 6px var(--yellow);
+      }
+
+      .light.out.on {
+        background: var(--red);
+        box-shadow: 0 0 6px var(--red);
+      }
+
+      .matchup {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+
+      .matchup strong {
+        color: var(--text);
+      }
+
+      .last-play {
+        background: rgba(56, 189, 248, 0.1);
+        border-left: 4px solid var(--accent);
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-size: 0.92rem;
+        transition: background 0.3s ease;
+      }
+
+      .last-play.scoring {
+        background: rgba(250, 204, 21, 0.18);
+        border-left-color: var(--yellow);
+      }
+
+      /* Botones de eventos */
+      .btn-group-label {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+        margin-bottom: 6px;
+      }
+
+      .btn-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      button {
+        cursor: pointer;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 9px 13px;
+        font-size: 0.86rem;
+        font-weight: 600;
+        color: var(--text);
+        background: var(--panel-alt);
+        transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+      }
+
+      button:hover {
+        background: #273549;
+        border-color: var(--accent);
+      }
+
+      button:active {
+        transform: scale(0.97);
+      }
+
+      button.btn-strike {
+        border-color: rgba(250, 204, 21, 0.5);
+      }
+      button.btn-ball {
+        border-color: rgba(34, 197, 94, 0.5);
+      }
+      button.btn-hit {
+        border-color: rgba(56, 189, 248, 0.6);
+      }
+      button.btn-hr {
+        background: linear-gradient(135deg, #d97706, #dc2626);
+        border-color: #fbbf24;
+      }
+      button.btn-hr:hover {
+        filter: brightness(1.1);
+      }
+      button.btn-out {
+        border-color: rgba(239, 68, 68, 0.5);
+      }
+      button.btn-sim.active {
+        background: #15803d;
+        border-color: var(--green);
+      }
+
+      /* Canales / Rooms */
+      .channel-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .channel-btn.active {
+        background: #0284c7;
+        border-color: var(--accent);
+      }
+
+      .helper-text {
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin: 0;
+      }
+
+      /* Estadísticas */
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+
+      @media (max-width: 600px) {
+        .stats-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      .stat-box {
+        background: var(--panel-alt);
+        border: 1px solid rgba(51, 65, 85, 0.7);
+        border-radius: 10px;
+        padding: 10px;
+        text-align: center;
+      }
+
+      .stat-val {
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: var(--accent);
+      }
+
+      .stat-label {
+        font-size: 0.74rem;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      /* Reacciones de fanáticos */
+      .fan-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .fan-form input {
+        background: #0f172a;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px 10px;
+        color: var(--text);
+        font-size: 0.86rem;
+      }
+
+      .fan-form input[name='fanName'] {
+        width: 130px;
+      }
+
+      .fan-form input[name='message'] {
+        flex: 1;
+        min-width: 160px;
+      }
+
+      .fan-feed {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 130px;
+        overflow-y: auto;
+      }
+
+      .fan-msg {
+        background: var(--panel-alt);
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.84rem;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      /* Inspector de eventos */
+      .event-log {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 540px;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+
+      .event-item {
+        background: #0f172a;
+        border: 1px solid var(--border);
+        border-left-width: 4px;
+        border-radius: 9px;
+        padding: 10px 12px;
+        font-size: 0.84rem;
+      }
+
+      .event-item.domain {
+        border-left-color: var(--accent);
+      }
+      .event-item.scoring {
+        border-left-color: var(--yellow);
+        background: rgba(250, 204, 21, 0.08);
+      }
+      .event-item.fan {
+        border-left-color: var(--purple);
+      }
+      .event-item.system {
+        border-left-color: var(--green);
+      }
+      .event-item.outbound {
+        border-left-color: var(--orange);
+      }
+
+      .event-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 4px;
+      }
+
+      .event-name {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-weight: 700;
+        color: #f8fafc;
+      }
+
+      .event-badge {
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: #1e293b;
+        color: var(--muted);
+      }
+
+      .event-time {
+        font-size: 0.74rem;
+        color: var(--muted);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      .event-item details {
+        margin-top: 6px;
+      }
+
+      .event-item summary {
+        cursor: pointer;
+        font-size: 0.76rem;
+        color: var(--muted);
+      }
+
+      .event-item pre {
+        margin: 6px 0 0;
+        padding: 8px;
+        background: #020617;
+        border-radius: 6px;
+        font-size: 0.74rem;
+        overflow-x: auto;
+        color: #cbd5e1;
+      }
+
+      /* Alerta flotante de carrera */
+      .toast {
+        position: fixed;
+        bottom: 22px;
+        right: 22px;
+        background: linear-gradient(135deg, #ca8a04, #ea580c);
+        color: #fff;
+        padding: 14px 18px;
+        border-radius: 12px;
+        font-weight: 700;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        transform: translateY(120px);
+        opacity: 0;
+        transition: all 0.3s ease;
+        z-index: 99;
+        max-width: 360px;
+      }
+
+      .toast.show {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div>
+          <h1>⚾ MLB Live Play-by-Play — Programación Orientada a Eventos</h1>
+          <p>
+            Transmisión interactiva jugada a jugada en tiempo real basada en
+            eventos. Abre dos pestañas para observar la sincronización reactiva
+            entre múltiples clientes.
+          </p>
+        </div>
+        <div class="status-bar">
+          <span class="pill">
+            <span id="connDot" class="dot"></span>
+            <span id="connText">Conectando...</span>
+          </span>
+          <span class="pill">👥 Espectadores: <strong id="spectatorCount">0</strong></span>
+          <span class="pill">🆔 <span id="socketId">—</span></span>
+        </div>
+      </header>
+
+      <div class="grid-main">
+        <!-- COLUMNA IZQUIERDA: Marcador + Controles + Estadísticas -->
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <!-- Marcador -->
+          <section class="card">
+            <h2 class="card-title">
+              <span>🏟️ Marcador en Vivo</span>
+              <small>Estado sincronizado por evento <code>state:sync</code></small>
+            </h2>
+
+            <div class="scoreboard">
+              <table class="teams-table">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th class="num">C</th>
+                    <th class="num">H</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr id="awayRow" class="team-row">
+                    <td>
+                      <span class="team-code away" id="awayCode">NYM</span>
+                      <span id="awayName">Mets</span>
+                      <span id="awayBat" class="bat-badge"></span>
+                    </td>
+                    <td class="num runs-val" id="awayRuns">0</td>
+                    <td class="num" id="awayHits">0</td>
+                  </tr>
+                  <tr id="homeRow" class="team-row">
+                    <td>
+                      <span class="team-code home" id="homeCode">ATL</span>
+                      <span id="homeName">Braves</span>
+                      <span id="homeBat" class="bat-badge"></span>
+                    </td>
+                    <td class="num runs-val" id="homeRuns">0</td>
+                    <td class="num" id="homeHits">0</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="diamond-wrap">
+                <div class="inning-tag" id="inningTag">Alta 1º</div>
+                <div class="diamond" title="Corredores en base">
+                  <div id="base2" class="base base-second"></div>
+                  <div id="base3" class="base base-third"></div>
+                  <div id="base1" class="base base-first"></div>
+                  <div class="base base-home"></div>
+                </div>
+                <small id="runnersInfo" style="color: var(--muted); font-size: 0.74rem; text-align: center">
+                  Bases limpias
+                </small>
+              </div>
+            </div>
+
+            <div class="count-row">
+              <div class="lights-group">
+                <span>Bolas:</span>
+                <span id="b1" class="light ball"></span>
+                <span id="b2" class="light ball"></span>
+                <span id="b3" class="light ball"></span>
+              </div>
+              <div class="lights-group">
+                <span>Strikes:</span>
+                <span id="s1" class="light strike"></span>
+                <span id="s2" class="light strike"></span>
+              </div>
+              <div class="lights-group">
+                <span>Outs:</span>
+                <span id="o1" class="light out"></span>
+                <span id="o2" class="light out"></span>
+              </div>
+            </div>
+
+            <div class="matchup">
+              <span>🏏 Al bate: <strong id="currentBatter">—</strong></span>
+              <span>⚾ Lanzando: <strong id="currentPitcher">—</strong></span>
+            </div>
+
+            <div id="lastPlay" class="last-play">
+              Esperando conexión con el servidor...
+            </div>
+          </section>
+
+          <!-- Productor de eventos -->
+          <section class="card">
+            <h2 class="card-title">
+              <span>🎮 Emisor de Eventos (Cliente → Servidor)</span>
+              <small>Cada botón dispara un evento al servidor</small>
+            </h2>
+
+            <div>
+              <div class="btn-group-label">Lanzamientos (evento: play:pitch)</div>
+              <div class="btn-grid">
+                <button class="btn-strike" onclick="emitPitch('strike')">
+                  ⚡ Strike (3 = Ponche)
+                </button>
+                <button class="btn-ball" onclick="emitPitch('ball')">
+                  🟢 Bola (4 = Base x Bolas)
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="btn-group-label">Batazos (evento: play:hit)</div>
+              <div class="btn-grid">
+                <button class="btn-hit" onclick="emitHit('single')">Sencillo (1B)</button>
+                <button class="btn-hit" onclick="emitHit('double')">Doble (2B)</button>
+                <button class="btn-hit" onclick="emitHit('triple')">Triple (3B)</button>
+                <button class="btn-hr" onclick="emitHit('homerun')">🔥 HOME RUN</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="btn-group-label">Outs y Control del Juego</div>
+              <div class="btn-grid">
+                <button class="btn-out" onclick="emitOut('groundout')">
+                  ❌ Out (Rodado)
+                </button>
+                <button class="btn-out" onclick="emitOut('flyout')">
+                  ❌ Out (Elevado)
+                </button>
+                <button id="simBtn" class="btn-sim" onclick="toggleSimulation()">
+                  ▶ Simulación Automática
+                </button>
+                <button onclick="emitReset()">↻ Reiniciar Partido</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Suscripción por salas -->
+          <section class="card">
+            <h2 class="card-title">
+              <span>📡 Suscripción por Salas (Pub-Sub Selectivo)</span>
+              <small>evento: <code>channel:subscribe</code></small>
+            </h2>
+            <div class="channel-bar">
+              <button
+                id="chAllBtn"
+                class="channel-btn active"
+                onclick="subscribeChannel('all')"
+              >
+                Todos los eventos (channel:all)
+              </button>
+              <button
+                id="chScoringBtn"
+                class="channel-btn"
+                onclick="subscribeChannel('scoring')"
+              >
+                🚨 Solo Carreras (channel:scoring)
+              </button>
+            </div>
+            <p class="helper-text" id="channelHint">
+              Actualmente escuchas todos los eventos jugada a jugada. Prueba abrir
+              una segunda pestaña suscrita solo a <strong>Solo Carreras</strong> para
+              ver el filtrado de eventos por canal.
+            </p>
+          </section>
+
+          <!-- Estadísticas del consumidor desacoplado -->
+          <section class="card">
+            <h2 class="card-title">
+              <span>📊 Estadísticas en Vivo</span>
+              <small>Calculadas por un consumidor de eventos desacoplado</small>
+            </h2>
+            <div class="stats-grid">
+              <div class="stat-box">
+                <div class="stat-val" id="stEvents">0</div>
+                <div class="stat-label">Eventos Dominio</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val" id="stPitches">0</div>
+                <div class="stat-label">Lanzamientos</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val" id="stHits">0</div>
+                <div class="stat-label">Hits</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val" id="stHR">0</div>
+                <div class="stat-label">Home Runs</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val" id="stK">0</div>
+                <div class="stat-label">Ponches (K)</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val" id="stRuns">0</div>
+                <div class="stat-label">Carreras</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val" id="stInnings">0</div>
+                <div class="stat-label">Cambios Inning</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val" id="stFans">0</div>
+                <div class="stat-label">Reacciones</div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- COLUMNA DERECHA: Fanáticos + Inspector de Eventos -->
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <!-- Reacciones de fanáticos -->
+          <section class="card">
+            <h2 class="card-title">
+              <span>📣 Gradas en Vivo (Broadcast entre clientes)</span>
+              <small>evento: <code>fan:reaction</code></small>
+            </h2>
+            <form id="fanForm" class="fan-form">
+              <input name="fanName" placeholder="Tu nombre" value="Fanático" />
+              <input name="message" placeholder="Escribe un grito de apoyo..." />
+              <button type="submit">Enviar</button>
+            </form>
+            <div class="btn-grid">
+              <button onclick="quickReaction('⚾', '¡Qué buen lanzamiento!')">⚾ ¡Buen pitcheo!</button>
+              <button onclick="quickReaction('🔥', '¡Batazo encendido!')">🔥 ¡Encendido!</button>
+              <button onclick="quickReaction('👏', '¡Gran jugada defensiva!')">👏 ¡Aplausos!</button>
+              <button onclick="quickReaction('💥', '¡Sácala del parque!')">💥 ¡Jonrón!</button>
+            </div>
+            <div id="fanFeed" class="fan-feed">
+              <small style="color: var(--muted)">Aún no hay reacciones en las gradas.</small>
+            </div>
+          </section>
+
+          <!-- Inspector de eventos -->
+          <section class="card" style="flex: 1">
+            <h2 class="card-title">
+              <span>⚡ Inspector de Eventos en Tiempo Real</span>
+              <button
+                onclick="clearEventLog()"
+                style="padding: 4px 10px; font-size: 0.76rem"
+              >
+                Limpiar vista
+              </button>
+            </h2>
+            <p class="helper-text">
+              Observa cómo una sola acción (ej. 3er Strike o Home Run) desencadena
+              múltiples eventos internos en cascada en el servidor.
+            </p>
+            <div id="eventLog" class="event-log"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div id="scoringToast" class="toast"></div>
+
+    <!-- Cliente WebSocket en tiempo real -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io();
+      let activeChannel = 'all';
+
+      const $ = (id) => document.getElementById(id);
+
+      // ===================================================================
+      // 1. SUSCRIPCIÓN A EVENTOS DEL SERVIDOR (Servidor -> Cliente)
+      // ===================================================================
+
+      socket.on('connect', () => {
+        $('connDot').classList.add('online');
+        $('connText').textContent = 'Conectado';
+        $('socketId').textContent = socket.id.slice(0, 8);
+      });
+
+      socket.on('disconnect', () => {
+        $('connDot').classList.remove('online');
+        $('connText').textContent = 'Desconectado';
+      });
+
+      socket.on('state:init', ({ gameState, stats, history, channel }) => {
+        renderGameState(gameState);
+        renderStats(stats);
+        setChannelUI(channel);
+
+        $('eventLog').innerHTML = '';
+        if (Array.isArray(history)) {
+          // history viene del más reciente al más antiguo
+          history.slice().reverse().forEach((entry) => {
+            appendEventLog(entry.eventName, entry.category, entry.description, entry.payload, entry.timestamp);
+          });
+        }
+      });
+
+      socket.on('state:sync', ({ gameState, stats }) => {
+        renderGameState(gameState);
+        renderStats(stats);
+      });
+
+      socket.on('spectators:count', ({ count }) => {
+        $('spectatorCount').textContent = count;
+      });
+
+      socket.on('channel:changed', ({ channel, description }) => {
+        setChannelUI(channel);
+        appendEventLog('channel:changed', 'system', description, { channel }, new Date().toISOString());
+      });
+
+      socket.on('event:domain', (envelope) => {
+        appendEventLog(
+          envelope.eventName,
+          envelope.category,
+          envelope.description,
+          envelope.payload,
+          envelope.timestamp,
+        );
+      });
+
+      socket.on('event:scoring-alert', (event) => {
+        showScoringToast(`🚨 ${event.description}`);
+        const lp = $('lastPlay');
+        lp.classList.add('scoring');
+        setTimeout(() => lp.classList.remove('scoring'), 2500);
+      });
+
+      socket.on('fan:reaction', (event) => {
+        const feed = $('fanFeed');
+        if (feed.querySelector('small')) {
+          feed.innerHTML = '';
+        }
+        const row = document.createElement('div');
+        row.className = 'fan-msg';
+        const time = formatTime(event.timestamp);
+        row.innerHTML = `<span><strong>${escapeHtml(event.emoji)} ${escapeHtml(event.fanName)}:</strong> ${escapeHtml(event.message)}</span><span class="event-time">${time}</span>`;
+        feed.prepend(row);
+        while (feed.children.length > 15) {
+          feed.removeChild(feed.lastChild);
+        }
+      });
+
+      // ===================================================================
+      // 2. EMISIÓN DE EVENTOS AL SERVIDOR (Cliente -> Servidor)
+      // ===================================================================
+
+      function emitPitch(type) {
+        const payload = { type };
+        appendEventLog('play:pitch (emitido)', 'outbound', `Cliente emite lanzamiento: ${type}`, payload);
+        socket.emit('play:pitch', payload);
+      }
+
+      function emitHit(hitType) {
+        const payload = { hitType };
+        appendEventLog('play:hit (emitido)', 'outbound', `Cliente emite batazo: ${hitType}`, payload);
+        socket.emit('play:hit', payload);
+      }
+
+      function emitOut(reason) {
+        const payload = { reason };
+        appendEventLog('play:out (emitido)', 'outbound', `Cliente emite out: ${reason}`, payload);
+        socket.emit('play:out', payload);
+      }
+
+      function emitReset() {
+        appendEventLog('game:reset (emitido)', 'outbound', 'Cliente solicita reiniciar el partido', {});
+        socket.emit('game:reset');
+      }
+
+      function toggleSimulation() {
+        socket.emit('game:simulate-toggle');
+      }
+
+      function subscribeChannel(channel) {
+        socket.emit('channel:subscribe', { channel });
+      }
+
+      function quickReaction(emoji, message) {
+        const fanName = document.querySelector('input[name="fanName"]').value || 'Fanático';
+        socket.emit('fan:reaction', { fanName, emoji, message });
+      }
+
+      $('fanForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const fanName = form.fanName.value.trim() || 'Fanático';
+        const message = form.message.value.trim();
+        if (!message) return;
+        socket.emit('fan:reaction', { fanName, emoji: '📣', message });
+        form.message.value = '';
+      });
+
+      // ===================================================================
+      // 3. RENDERIZADO DE INTERFAZ
+      // ===================================================================
+
+      function renderGameState(state) {
+        $('awayCode').textContent = state.teams.away.code;
+        $('awayName').textContent = state.teams.away.name;
+        $('awayRuns').textContent = state.teams.away.runs;
+        $('awayHits').textContent = state.teams.away.hits;
+
+        $('homeCode').textContent = state.teams.home.code;
+        $('homeName').textContent = state.teams.home.name;
+        $('homeRuns').textContent = state.teams.home.runs;
+        $('homeHits').textContent = state.teams.home.hits;
+
+        const awayBatting = state.battingTeam === 'away';
+        $('awayRow').classList.toggle('batting', awayBatting);
+        $('homeRow').classList.toggle('batting', !awayBatting);
+        $('awayBat').textContent = awayBatting ? '🏏 Al bate' : '';
+        $('homeBat').textContent = !awayBatting ? '🏏 Al bate' : '';
+
+        const halfText = state.half === 'top' ? 'Alta' : 'Baja';
+        $('inningTag').textContent = `${halfText} ${state.inning}º`;
+
+        $('base1').classList.toggle('occupied', Boolean(state.bases.first));
+        $('base2').classList.toggle('occupied', Boolean(state.bases.second));
+        $('base3').classList.toggle('occupied', Boolean(state.bases.third));
+
+        const runners = [];
+        if (state.bases.first) runners.push(`1B: ${state.bases.first}`);
+        if (state.bases.second) runners.push(`2B: ${state.bases.second}`);
+        if (state.bases.third) runners.push(`3B: ${state.bases.third}`);
+        $('runnersInfo').textContent = runners.length ? runners.join(' · ') : 'Bases limpias';
+
+        setLights(['b1', 'b2', 'b3'], state.balls);
+        setLights(['s1', 's2'], state.strikes);
+        setLights(['o1', 'o2'], state.outs);
+
+        $('currentBatter').textContent = state.currentBatter;
+        $('currentPitcher').textContent = state.currentPitcher;
+        $('lastPlay').textContent = state.lastPlay;
+
+        const simBtn = $('simBtn');
+        simBtn.classList.toggle('active', state.autoSimulationActive);
+        simBtn.textContent = state.autoSimulationActive
+          ? '⏹ Detener Simulación'
+          : '▶ Simulación Automática';
+      }
+
+      function renderStats(stats) {
+        $('stEvents').textContent = stats.totalDomainEvents;
+        $('stPitches').textContent = stats.pitches;
+        $('stHits').textContent = stats.hits;
+        $('stHR').textContent = stats.homeRuns;
+        $('stK').textContent = stats.strikeouts;
+        $('stRuns').textContent = stats.runsScored;
+        $('stInnings').textContent = stats.inningChanges;
+        $('stFans').textContent = stats.fanReactions;
+      }
+
+      function setLights(ids, count) {
+        ids.forEach((id, idx) => {
+          $(id).classList.toggle('on', idx < count);
+        });
+      }
+
+      function setChannelUI(channel) {
+        activeChannel = channel;
+        $('chAllBtn').classList.toggle('active', channel === 'all');
+        $('chScoringBtn').classList.toggle('active', channel === 'scoring');
+        $('channelHint').innerHTML =
+          channel === 'scoring'
+            ? 'Modo filtrado activo: tu inspector <strong>solo recibirá eventos de carreras anotadas</strong> (<code>baseball.run.scored</code>).'
+            : 'Actualmente escuchas todos los eventos jugada a jugada. Prueba abrir una segunda pestaña suscrita solo a <strong>Solo Carreras</strong> para ver el filtrado de eventos por canal.';
+      }
+
+      function appendEventLog(eventName, category, description, payload, timestamp) {
+        const log = $('eventLog');
+        const badgeLabels = {
+          domain: 'DOMINIO',
+          scoring: 'CARRERA',
+          fan: 'FAN',
+          system: 'SISTEMA',
+          outbound: 'CLIENTE → SERVIDOR',
+        };
+
+        const el = document.createElement('div');
+        el.className = `event-item ${category}`;
+        el.innerHTML = `
+          <div class="event-head">
+            <div>
+              <span class="event-badge">${badgeLabels[category] || category}</span>
+              <span class="event-name">${escapeHtml(eventName)}</span>
+            </div>
+            <span class="event-time">${formatTime(timestamp)}</span>
+          </div>
+          <div>${escapeHtml(description)}</div>
+          <details>
+            <summary>Ver payload JSON</summary>
+            <pre>${escapeHtml(JSON.stringify(payload, null, 2))}</pre>
+          </details>
+        `;
+        log.prepend(el);
+
+        while (log.children.length > 60) {
+          log.removeChild(log.lastChild);
+        }
+      }
+
+      function clearEventLog() {
+        $('eventLog').innerHTML = '';
+      }
+
+      let toastTimer = null;
+      function showScoringToast(text) {
+        const toast = $('scoringToast');
+        toast.textContent = text;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 3500);
+      }
+
+      function formatTime(iso) {
+        const d = iso ? new Date(iso) : new Date();
+        return d.toLocaleTimeString('es-VE', { hour12: false });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+    </script>
+  </body>
+</html>
